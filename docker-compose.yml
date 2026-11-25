@@ -1,0 +1,57 @@
+version: "3.9"
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: gridmitra-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-gridmitra}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-gridmitra_pass}
+      POSTGRES_DB: ${POSTGRES_DB:-gridmitra_db}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-gridmitra} -d ${POSTGRES_DB:-gridmitra_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    image: python:3.11-slim
+    container_name: gridmitra-backend
+    working_dir: /app
+    volumes:
+      - .:/app
+    environment:
+      FLASK_ENV: ${FLASK_ENV:-development}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-gridmitra}:${POSTGRES_PASSWORD:-gridmitra_pass}@db:5432/${POSTGRES_DB:-gridmitra_db}
+      SECRET_KEY: ${SECRET_KEY:-gridmitra-dev-secret-key-change-in-prod-2026-super-secure}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-gridmitra-jwt-secret-key-2026-production-ready-32bytes-secure}
+      CORS_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
+      PYTHONPATH: /app
+    ports:
+      - "5000:5000"
+    depends_on:
+      db:
+        condition: service_healthy
+    command: >
+      sh -c "pip install -r backend/requirements.txt &&
+             python -m backend.app.seed.demo_data &&
+             python -m backend.run"
+
+  frontend:
+    image: node:20-alpine
+    container_name: gridmitra-frontend
+    working_dir: /app/frontend
+    volumes:
+      - ./frontend:/app/frontend
+    ports:
+      - "5173:5173"
+    depends_on:
+      - backend
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0"
+
+volumes:
+  pgdata:
