@@ -2,7 +2,7 @@ import axios from 'axios';
 import { ApiResponse } from '../types';
 
 const api = axios.create({
-  baseURL: '/api/v1',
+  baseURL: 'https://onrender.com',
   headers: {
     'Content-Type': 'application/json',
   },
