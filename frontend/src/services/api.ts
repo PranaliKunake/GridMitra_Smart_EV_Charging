@@ -1,9 +1,12 @@
 import axios from 'axios';
 import { ApiResponse } from '../types';
 
+const BASE_URL =
+  (import.meta as any).env?.VITE_API_BASE_URL ||
+  'https://onrender.com';
+
 const api = axios.create({
-  baseURL: (import.meta as any).env?.VITE_API_BASE_URL ||
-    'https://gridmitra.onrender.com/api/v1',
+  baseURL: BASE_URL,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -35,9 +38,10 @@ api.interceptors.response.use(
       const refreshToken = localStorage.getItem('gridmitra_refresh_token');
       if (refreshToken) {
         try {
-          const res = await axios.post<ApiResponse<{ access_token: string }>>('/api/v1/auth/refresh', {
-            refresh_token: refreshToken,
-          });
+          const res = await axios.post<ApiResponse<{ access_token: string }>>(
+            `${BASE_URL}/auth/refresh`,
+            { refresh_token: refreshToken }
+          );
           const newToken = res.data.data.access_token;
           localStorage.setItem('gridmitra_token', newToken);
           error.config.headers.Authorization = `Bearer ${newToken}`;
