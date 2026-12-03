@@ -4,6 +4,9 @@ from backend.app.extensions import db
 
 app = create_app(os.getenv("FLASK_ENV", "default"))
 
+with app.app_context():
+    db.create_all()
+
 @app.cli.command("init-db")
 def init_db():
     """Create all database tables."""
